@@ -11,10 +11,20 @@
 ;; Scaffolding inicial.
 
 ;; -----------------------------------------------------------------------------
-;; Sección 1. Especificación léxica (P1)
-;; TODO: llenar. Sin producciones ni patrones en este archivo.
+;; Sección 1. Especificación léxica
 ;; -----------------------------------------------------------------------------
-(define especificacion-lexica 'pendiente)
+(define especificacion-lexica '(
+    (espacio (whitespace) skip)
+    (comentario ("//" (arbno ( not #\newline ))) skip)
+    (texto
+      ((or letter "_") (arbno (or letter digit "_" ":"))) string)
+    (identificador ("@" letter (arbno (or letter digit))) symbol)
+    (numero (digit (arbno digit)) number)
+    (numero (digit (arbno digit) "." digit (arbno digit)) number)
+    (numero ("-" digit (arbno digit)) number)
+    (numero ("-" digit (arbno digit) "." digit (arbno digit)) number)
+    )
+  )
 
 
 ;; -----------------------------------------------------------------------------
