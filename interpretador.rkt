@@ -65,14 +65,11 @@
 
 ;; -----------------------------------------------------------------------------
 ;; Parser
-;; TODO: construirlo cuando las dos especificaciones ya no estén pendientes.
-;; No está armado: con las listas vacías el generador revienta al cargar.
 ;; -----------------------------------------------------------------------------
-(define parsear 'pendiente)
 
-;; (sllgen:make-define-datatypes especificacion-lexica especificacion-gramatical)
-;; (define parsear
-;;   (sllgen:make-string-parser especificacion-lexica especificacion-gramatical))
+(sllgen:make-define-datatypes especificacion-lexica especificacion-gramatical)
+(define parsear
+  (sllgen:make-string-parser especificacion-lexica especificacion-gramatical))
 
 
 ;; -----------------------------------------------------------------------------
