@@ -25,6 +25,46 @@
   (lambda (sym los)
     (list-index (lambda (sym1) (eqv? sym1 sym)) los)))
 
+(define apply-primitiva-binaria
+  (lambda (val1 prim val2)
+    (cases primitiva-binaria prim
+      (primitiva-sum () (+ val1 val2))
+      (primitiva-resta () (- val1 val2))
+      (primitiva-multi () (* val1 val2))
+      (primitiva-div () (/ val1 val2))
+      (primitiva-concat () (string-append val1 val2))
+      (primitiva-mayor () (valor-verdad? (> val1 val2)))
+      (primitiva-menor () (valor-verdad? (< val1 val2)))
+      (primitiva-mayor-igual () (valor-verdad? (>= val1 val2)))
+      (primitiva-menor-igual () (valor-verdad? (<= val1 val2)))
+      ;; tengo dudas si se puede usar el equal? en vez de =
+      (primitiva-diferente () (not (= val1 val2)))
+      (primitiva-comparador-igual () (= val1 val2))
+      )
+    )
+)
+
+(define apply-primitiva-unaria
+  (lambda (prim exp)
+    (cases primitiva-unaria prim
+      (primitiva-longitud () (string-length exp))
+      (primitiva-add1 () (+ exp 1))
+      (primitiva-sub1 () (- exp 1))
+      (primitiva-negacion-booleana () (if (eqv? (valor-verdad? exp) 0) 1 0))
+      )
+    )
+)
+
+(define eval-rand
+  (lambda (rand env)
+    (evaluar-expresion rand env)))
+
+(define eval-rands
+  (lambda (exps env)
+    (map (lambda (x) (eval-rand x env)) exps)
+  )
+)
+
 ;; -----------------------------------------------------------------------------
 ;; Sección 1. Especificación léxica
 ;; -----------------------------------------------------------------------------
@@ -88,6 +128,29 @@
 
 
 ;; -----------------------------------------------------------------------------
+;; Interpretador
+;; -----------------------------------------------------------------------------
+
+(define interpretador
+  (sllgen:make-rep-loop "--> "
+    (lambda (programa) (evaluar-programa  programa))
+    (sllgen:make-stream-parser 
+      especificacion-lexica especificacion-gramatical
+    )
+  )
+)
+
+(define evaluar-programa
+  (lambda (pgm)
+    (cases programa pgm
+      (un-programa (body)
+      (evaluar-expresion body (ambiente-inicial))
+      )
+    )
+  )
+)
+
+;; -----------------------------------------------------------------------------
 ;; Datatypes que no salen de la gramática
 ;; Nombres fijados: ambiente con vacio y extendido; procVal con cerradura.
 ;; Campos: los completa quien corresponda. No van aquí.
@@ -128,12 +191,16 @@
   (lambda (sym env)
     (cases ambiente env
       (vacio ()
-                        (eopl:error "Error, la variable no existe"))
+        ("Error, la variable no existe")
+      )
       (extendido (syms vals env-anterior)
-                           (let ((pos (list-find-position sym syms)))
-                             (if (number? pos)
-                                 (list-ref vals pos)
-                                 (buscar-variable sym env-anterior))))
+        (let ((pos (list-find-position sym syms)))
+        (if (number? pos)
+          (list-ref vals pos)
+          (buscar-variable sym env-anterior)
+        )
+        )
+      )
     )
   )
 )
@@ -144,9 +211,25 @@
 ;; La sección 2 pide que evaluar-expresion acepte un ambiente.
 ;; El enunciado la escribe con tilde. Un solo nombre, sin tilde, para no definirla dos veces.
 ;; -----------------------------------------------------------------------------
-(define evaluar-expresion 'pendiente)
+(define evaluar-expresion
+  (lambda (exp env)
+    (cases expresion exp
+      (numero-lit (numero) numero)
+      (texto-lit (texto) texto)
+      (var-exp (sym) (buscar-variable sym env))
+      (primapp-bin-exp (exp1 prim-binaria exp2)
+                       (apply-primitiva-binaria (evaluar-expresion exp1 env) prim-binaria (evaluar-expresion exp2 env)))
+      (primapp-un-exp (prim-unaria exp)
+                      (apply-primitiva-unaria prim-unaria (evaluar-expresion exp env)))
+     )
+   )
+  )
 
-(define valor-verdad? 'pendiente)
+(define valor-verdad?
+  (lambda (x)
+    (if (or (eqv? x 0) (eqv? x #f)) 0 1)
+  )
+)
 
 
 ;; -----------------------------------------------------------------------------
@@ -181,6 +264,9 @@
 ;; Comentados, numerados, al final. Cada dueño pega el suyo.
 ;; Sin código.
 ;; -----------------------------------------------------------------------------
+
+;; Arranque del interpretador.
+(interpretador)
 
 ;; a)
 
