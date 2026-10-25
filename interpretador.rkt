@@ -96,6 +96,16 @@
       ("("expresion primitiva-binaria expresion")") primapp-bin-exp)
     (expresion (primitiva-unaria "("expresion")") primapp-un-exp)
 
+    
+    ;; Sección 6 (P3): procedimiento (@x,@y,...) { cuerpo }
+    (expresion
+      ("procedimiento" "(" (separated-list identificador ",") ")" "{" expresion "}")
+      procedimiento-ex)
+    ;; Sección 7 (P3): evaluar <exp> (<exp>, ...) finEval
+    (expresion
+      ("evaluar" expresion "(" (separated-list expresion ",") ")" "finEval")
+      app-exp)
+
     ;Primitivas binarias
     (primitiva-binaria ("+") primitiva-sum)
     (primitiva-binaria ("~") primitiva-resta)
@@ -166,12 +176,14 @@
   )
 )
 
-#|
+;; procVal (P3): valor que produce un procedimiento. Guarda los parámetros,
+;; el cuerpo y el ambiente donde se declaró (alcance léxico): por eso un
+;; procedimiento puede usar variables de afuera aunque se invoque después.
 (define-datatype procVal procVal?
   (cerradura
-   ;; TODO: los tres campos que ya trae el enunciado
-   ))
-|#
+   (lista-ID (list-of symbol?))
+   (exp expresion?)
+   (amb ambiente?)))
 
 ;; -----------------------------------------------------------------------------
 ;; Sección 2. Ambiente
@@ -221,7 +233,17 @@
                        (apply-primitiva-binaria (evaluar-expresion exp1 env) prim-binaria (evaluar-expresion exp2 env)))
       (primapp-un-exp (prim-unaria exp)
                       (apply-primitiva-unaria prim-unaria (evaluar-expresion exp env)))
-     )
+           ;; Sección 6 (P3): crear la cerradura con el ambiente actual
+      (procedimiento-ex (ids cuerpo) (cerradura ids cuerpo env))
+      ;; Sección 7 (P3): evaluar el operador y los argumentos, y aplicar
+      (app-exp (rator rands)
+        (let ((proc (evaluar-expresion rator env))
+              (args (eval-rands rands env)))
+          (if (procVal? proc)
+              (aplicar-procedimiento proc args)
+              (eopl:error 'evaluar-expresion
+                          "Error, ~s no es un procedimiento" proc))))
+      )
    )
   )
 
@@ -247,10 +269,27 @@
 ;; Sección 6. Procedimientos (P3)
 ;; -----------------------------------------------------------------------------
 
+;; El datatype procVal (cerradura) está arriba, junto al de ambiente, y el caso
+;; procedimiento-ex está dentro de evaluar-expresion: solo crea la cerradura.
 
 ;; -----------------------------------------------------------------------------
 ;; Sección 7. Aplicación (P3)
 ;; -----------------------------------------------------------------------------
+
+
+;; aplicar-procedimiento: recibe una cerradura y la lista de argumentos ya
+;; evaluados. Verifica que la cantidad de argumentos coincida con la de
+;; parámetros, extiende el ambiente GUARDADO en la cerradura (no el ambiente
+;; desde donde se llama) y evalúa el cuerpo en ese ambiente nuevo.
+(define aplicar-procedimiento
+  (lambda (proc args)
+    (cases procVal proc
+      (cerradura (ids cuerpo amb-declaracion)
+        (if (= (length ids) (length args))
+            (evaluar-expresion cuerpo (extendido ids args amb-declaracion))
+            (eopl:error 'aplicar-procedimiento
+                        "Error, se esperaban ~s argumentos y llegaron ~s"
+                        (length ids) (length args)))))))
 
 
 ;; -----------------------------------------------------------------------------
@@ -276,6 +315,42 @@
 
 ;; d)
 
-;; e)
+;; e) Decorador sin parámetros (P3).
+;; @saludar recibe un procedimiento (@funcion) y devuelve OTRO procedimiento
+;; que, al invocarse, llama a @funcion y le antepone "Hola:". @funcion no se
+;; pierde: queda guardada en el ambiente de la cerradura que se devuelve.
+#|
+declarar (
+  @integrantes = procedimiento () { "Andres_Martin_y_Andres" };
+  @saludar = procedimiento (@funcion) {
+               procedimiento () { ("Hola:" concat evaluar @funcion() finEval) }
+             };
+) {
+  declarar (
+    @decorate = evaluar @saludar (@integrantes) finEval;
+  ) {
+    evaluar @decorate () finEval
+  }
+}
+// => "Hola:Andres_Martin_y_Andres"
+|#
 
-;; f)
+;; f) Decorador cuyo procedimiento devuelto recibe un mensaje y lo pone al
+;; final del saludo (P3).
+#|
+declarar (
+  @integrantes = procedimiento () { "Andres_Martin_y_Andres" };
+  @saludar = procedimiento (@funcion) {
+               procedimiento (@mensaje) {
+                 (("Hola:" concat evaluar @funcion() finEval) concat @mensaje)
+               }
+             };
+) {
+  declarar (
+    @decorate = evaluar @saludar (@integrantes) finEval;
+  ) {
+    evaluar @decorate ("_ProfesoresFLP") finEval
+  }
+}
+// => "Hola:Andres_Martin_y_Andres_ProfesoresFLP"
+|#
