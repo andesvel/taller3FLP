@@ -7,8 +7,23 @@
 ;;   Andres Estrada Velasco        - 2610126
 ;; Repositorio: https://github.com/andesvel/taller3FLP
 ;; =============================================================================
-;;
-;; Scaffolding inicial.
+
+;; Auxiliares
+(define scheme-value? (lambda (v) #t))
+
+(define list-index
+  (lambda (pred ls)
+    (cond
+      ((null? ls) #f)
+      ((pred (car ls)) 0)
+      (else (let ((list-index-r (list-index pred (cdr ls))))
+              (if (number? list-index-r)
+                (+ list-index-r 1)
+                #f))))))
+
+(define list-find-position
+  (lambda (sym los)
+    (list-index (lambda (sym1) (eqv? sym1 sym)) los)))
 
 ;; -----------------------------------------------------------------------------
 ;; Sección 1. Especificación léxica
@@ -78,27 +93,50 @@
 ;; Campos: los completa quien corresponda. No van aquí.
 ;; No descomentar hasta llenar lo que falta: un datatype a medias no carga.
 ;; -----------------------------------------------------------------------------
-#|
+
 (define-datatype ambiente ambiente?
   (vacio)
   (extendido
-   ;; TODO: campos
-   ))
+    (variables (list-of symbol?))
+    (valores (list-of scheme-value?))
+    (ambiente ambiente?)
+  )
+)
 
+#|
 (define-datatype procVal procVal?
   (cerradura
    ;; TODO: los tres campos que ya trae el enunciado
    ))
 |#
 
-
 ;; -----------------------------------------------------------------------------
-;; Sección 2. Ambiente (P1)
+;; Sección 2. Ambiente
 ;; -----------------------------------------------------------------------------
-(define ambiente-inicial 'pendiente)
+(define ambiente-inicial 
+  (lambda ()
+    (extendido
+     '(@a @b @c @d @e)
+     '(1 2 3 "hola" "FLP")
+     (vacio)
+    )
+  )
+)
 
 ;; El enunciado dice qué recibe y qué devuelve si no está.
-(define buscar-variable 'pendiente)
+(define buscar-variable
+  (lambda (sym env)
+    (cases ambiente env
+      (vacio ()
+                        (eopl:error "Error, la variable no existe"))
+      (extendido (syms vals env-anterior)
+                           (let ((pos (list-find-position sym syms)))
+                             (if (number? pos)
+                                 (list-ref vals pos)
+                                 (buscar-variable sym env-anterior))))
+    )
+  )
+)
 
 
 ;; -----------------------------------------------------------------------------
