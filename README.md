@@ -1,7 +1,5 @@
 # Taller 3 — Interpretador
 
-Archivo que se entrega: `interpretador.rkt`. Los cuerpos no están escritos. Cada quien llena lo suyo y lo commitea con su usuario.
-
 ## Integrantes
 
 |Nombre|Código|Parte|
