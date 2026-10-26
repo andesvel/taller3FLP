@@ -2,4 +2,5 @@ compiled/
 *.zo
 *.dep
 *~
+*.bak
 .DS_Store
