@@ -8,9 +8,36 @@
 ;; Repositorio: https://github.com/andesvel/taller3FLP
 ;; =============================================================================
 
+;; =============================================================================
+;; Declaración de uso con IA
+#|
+- Reparto del taller entre los tres integrantes y plan de trabajo por secciones.
+- Cierre de ambigüedades del enunciado: nombres de constructores, léxico de
+  textos e identificadores, formato de números.
+- Andamiaje inicial del archivo: nombres de funciones y datatypes con cuerpos
+  pendientes, README, git init y creación del repositorio privado en GitHub.
+- Revisión del avance por secciones: señalamiento de errores puntuales
+  (paréntesis, orden de parámetros, exhaustividad de cases, lexemas
+  inexistentes), sin entregar la corrección escrita.
+- Explicación de conceptos con analogías y ejemplos ajenos al taller
+  (especificación léxica vs gramatical, arquitecturas de evaluación).
+- Pruebas de humo: ejecución del código ya escrito por nosotros para verificar
+  la carga del archivo y los casos de prueba del enunciado.
+- Redacción de los comentarios de cada procedimiento (aclaración 4) a partir
+  de lo ya implementado.
+- Ninguna parte de la lógica del intérprete ni de los programas a-f fue
+  escrita por la IA: léxico, gramática, ambientes, evaluación y programas son
+  autoría de los integrantes.
+|#
+;; =============================================================================
+
 ;; Auxiliares
+
+;; Acepta cualquier valor de Racket: el ambiente guarda números,
+;; textos y cerraduras indistintamente
 (define scheme-value? (lambda (v) #t))
 
+;; Posición (desde 0) del primer elemento que cumple el predicado; #f si ninguno
 (define list-index
   (lambda (pred ls)
     (cond
@@ -21,10 +48,13 @@
                 (+ list-index-r 1)
                 #f))))))
 
+;; Devuelve la posición de un símbolo en una lista de símbolos, o #f si no está.
 (define list-find-position
   (lambda (sym los)
     (list-index (lambda (sym1) (eqv? sym1 sym)) los)))
 
+;; Recibe los dos valores ya evaluados y la primitiva; devuelve el resultado.
+;; Las comparaciones devuelven 1 (verdadero) o 0 (falso) según la convención de la sección 3.
 (define apply-primitiva-binaria
   (lambda (val1 prim val2)
     (cases primitiva-binaria prim
@@ -37,28 +67,32 @@
       (primitiva-menor () (valor-verdad? (< val1 val2)))
       (primitiva-mayor-igual () (valor-verdad? (>= val1 val2)))
       (primitiva-menor-igual () (valor-verdad? (<= val1 val2)))
-      ;; tengo dudas si se puede usar el equal? en vez de =
-      (primitiva-diferente () (not (= val1 val2)))
-      (primitiva-comparador-igual () (= val1 val2))
+      (primitiva-diferente () (valor-verdad? (not (equal? val1 val2))))
+      (primitiva-comparador-igual () (valor-verdad? (equal? val1 val2)))
       )
     )
 )
 
+;; Recibe el valor ya evaluado y la primitiva; devuelve el resultado.
+;; longitud cuenta caracteres; add1/sub1 suman/restan 1;
+;; neg devuelve 1 si el valor es falso (0) y 0 si es verdadero.
 (define apply-primitiva-unaria
-  (lambda (prim exp)
+  (lambda (prim val)
     (cases primitiva-unaria prim
-      (primitiva-longitud () (string-length exp))
-      (primitiva-add1 () (+ exp 1))
-      (primitiva-sub1 () (- exp 1))
-      (primitiva-negacion-booleana () (if (eqv? (valor-verdad? exp) 0) 1 0))
+      (primitiva-longitud () (string-length val))
+      (primitiva-add1 () (+ val 1))
+      (primitiva-sub1 () (- val 1))
+      (primitiva-negacion-booleana () (if (eqv? (valor-verdad? val) 0) 1 0))
       )
     )
 )
 
+;; Evaluar una expresión rand en un ambiente env.
 (define eval-rand
   (lambda (rand env)
     (evaluar-expresion rand env)))
 
+;; Evaluar una lista de expresiones rands en un ambiente env.
 (define eval-rands
   (lambda (exps env)
     (map (lambda (x) (eval-rand x env)) exps)
@@ -68,6 +102,8 @@
 ;; -----------------------------------------------------------------------------
 ;; Sección 1. Especificación léxica
 ;; -----------------------------------------------------------------------------
+
+;; Especificación léxica
 (define especificacion-lexica '(
     (espacio (whitespace) skip)
     (comentario ("//" (arbno ( not #\newline ))) skip)
@@ -83,18 +119,18 @@
 
 
 ;; -----------------------------------------------------------------------------
-;; Gramática (P1 el núcleo; P2 y P3 agregan sus producciones en su commit)
-;; TODO: llenar.
-;; Si de aquí se generan los datatypes de expresión, no se declaran otra vez.
+;; Gramática
 ;; -----------------------------------------------------------------------------
+
+;; Especificación gramatical
 (define especificacion-gramatical '(
-    (programa (expresion) un-programa)
-    (expresion (numero) numero-lit)
-    (expresion ("\""texto"\"") texto-lit)
-    (expresion (identificador) var-exp)
-    (expresion
-      ("("expresion primitiva-binaria expresion")") primapp-bin-exp)
-    (expresion (primitiva-unaria "("expresion")") primapp-un-exp)
+    (programa (expresion) un-programa) ;; programa ::= expresion
+    (expresion (numero) numero-lit) ;; expresion ::= numero
+    (expresion ("\""texto"\"") texto-lit) ;; expresion ::= "texto"
+    (expresion (identificador) var-exp) ;; expresion ::= identificador
+    (expresion 
+      ("("expresion primitiva-binaria expresion")") primapp-bin-exp) ;; expresion ::= (expresion primitiva-binaria expresion)
+    (expresion (primitiva-unaria "("expresion")") primapp-un-exp) ;; expresion ::= primitiva-unaria (expresion)
 
     ;; Sección 4 (P2): condicional
     (expresion
@@ -150,6 +186,7 @@
 ;; Parser
 ;; -----------------------------------------------------------------------------
 
+;; Generar los datatypes y el parser a partir de la especificación léxica y gramatical.
 (sllgen:make-define-datatypes especificacion-lexica especificacion-gramatical)
 (define parsear
   (sllgen:make-string-parser especificacion-lexica especificacion-gramatical))
@@ -159,6 +196,7 @@
 ;; Interpretador
 ;; -----------------------------------------------------------------------------
 
+;; Interpretador: bucle de lectura-evaluación-impresión.
 (define interpretador
   (sllgen:make-rep-loop "--> "
     (lambda (programa) (evaluar-programa  programa))
@@ -168,6 +206,8 @@
   )
 )
 
+;; Recibe un programa y devuelve el valor de su expresión.
+;; evaluar-programa: <programa> -> <scheme-value>
 (define evaluar-programa
   (lambda (pgm)
     (cases programa pgm
@@ -180,17 +220,21 @@
 
 ;; -----------------------------------------------------------------------------
 ;; Datatypes que no salen de la gramática
-;; Nombres fijados: ambiente con vacio y extendido; procVal con cerradura.
-;; Campos: los completa quien corresponda. No van aquí.
-;; No descomentar hasta llenar lo que falta: un datatype a medias no carga.
 ;; -----------------------------------------------------------------------------
 
+;; Cadena de niveles: vacio la termina;
+;; extendido agrega un nivel con listas paralelas de variables/valores;
+;; extendido-recursivo agrega un procedimiento recursivo sin evaluar su cuerpo
 (define-datatype ambiente ambiente?
-  (vacio)
+  (vacio) ;; El ambiente vacío no tiene variables ni valores.
+  
+  ;; El ambiente extendido tiene una lista de variables, una lista de valores y un ambiente anterior.
   (extendido
     (variables (list-of symbol?))
     (valores (list-of scheme-value?))
-    (ambiente ambiente?))
+    (ambiente ambiente?)) ;; 
+  
+  ;; El ambiente extendido recursivo tiene un nombre de procedimiento, una lista de parámetros, un cuerpo y un ambiente anterior.
   (extendido-recursivo
     (nombre symbol?)
     (ids (list-of symbol?))
@@ -209,6 +253,9 @@
 ;; -----------------------------------------------------------------------------
 ;; Sección 2. Ambiente
 ;; -----------------------------------------------------------------------------
+
+;; El ambiente inicial con las variables @a, @b, @c, @d y @e con los valores 1, 2, 3, "hola" y "FLP".
+;; ambiente-inicial: -> <ambiente>
 (define ambiente-inicial 
   (lambda ()
     (extendido
@@ -219,12 +266,16 @@
   )
 )
 
-;; El enunciado dice qué recibe y qué devuelve si no está.
+;; Retorna el valor si encuentra la variable;
+;; si llega a vacio, retorna la cadena Error, la variable no existe.
+;; En extendido busca con list-find-position y si no está sigue con el ambiente anterior;
+;; en extendido-recursivo construye la cerradura del procedimiento.
+;; buscar-variable: <symbol> <ambiente> -> <scheme-value>
 (define buscar-variable
   (lambda (sym env)
     (cases ambiente env
       (vacio ()
-        ("Error, la variable no existe")
+        (eopl:error 'buscar-variable "Error, la variable ~s no existe" sym)
       )
       (extendido (syms vals env-anterior)
         (let ((pos (list-find-position sym syms)))
@@ -245,6 +296,9 @@
 ;; La sección 2 pide que evaluar-expresion acepte un ambiente.
 ;; El enunciado la escribe con tilde. Un solo nombre, sin tilde, para no definirla dos veces.
 ;; -----------------------------------------------------------------------------
+
+;; Evaluar una expresión en un ambiente. Devuelve el valor de la expresión.
+;; evaluar-expresion: <expresion> <ambiente> -> <scheme-value>
 (define evaluar-expresion
   (lambda (exp env)
     (cases expresion exp
@@ -280,35 +334,13 @@
    )
   )
 
+;; Recibe un valor del lenguaje y devuelve 1 si es verdadero (cualquier valor distinto de 0), 0 si es falso.
+;; La usan las comparaciones para imprimir y el Si para decidir la rama.
 (define valor-verdad?
   (lambda (x)
     (if (or (eqv? x 0) (eqv? x #f)) 0 1)
   )
 )
-
-
-;; -----------------------------------------------------------------------------
-;; Sección 4. Condicional (P2)
-;; Declaren aquí sus funciones. No hay nombres inventados.
-;; -----------------------------------------------------------------------------
-
-
-;; -----------------------------------------------------------------------------
-;; Sección 5. Declaración local (P2)
-;; -----------------------------------------------------------------------------
-
-
-;; -----------------------------------------------------------------------------
-;; Sección 6. Procedimientos (P3)
-;; -----------------------------------------------------------------------------
-
-;; El datatype procVal (cerradura) está arriba, junto al de ambiente, y el caso
-;; procedimiento-ex está dentro de evaluar-expresion: solo crea la cerradura.
-
-;; -----------------------------------------------------------------------------
-;; Sección 7. Aplicación (P3)
-;; -----------------------------------------------------------------------------
-
 
 ;; aplicar-procedimiento: recibe una cerradura y la lista de argumentos ya
 ;; evaluados. Verifica que la cantidad de argumentos coincida con la de
@@ -324,23 +356,29 @@
                         "Error, se esperaban ~s argumentos y llegaron ~s"
                         (length ids) (length args)))))))
 
-
-;; -----------------------------------------------------------------------------
-;; Sección 8. Recursión (P2)
-;; La gramática la propone esta persona. No va un borrador aquí.
-;; -----------------------------------------------------------------------------
-
-
-;; -----------------------------------------------------------------------------
-;; Sección 9. Programas en el lenguaje
-;; Comentados, numerados, al final. Cada dueño pega el suyo.
-;; Sin código.
-;; -----------------------------------------------------------------------------
-
 ;; Arranque del interpretador.
 (interpretador)
 
-;; a)
+;; a) Procedimiento que recibe un numero y devuelve la suma de sus dígitos. Para 147, resultado esperado: 12.
+#|
+
+recursivo @modulo(@a,@b) {
+  Si (@a < @b) {
+    @a
+  } sino {
+    evaluar @modulo((@a~@b),@b) finEval
+  }
+} en {
+recursivo @sumaDigitos(@n) {
+  Si (@n == 0) {
+    0
+  } sino {
+    (evaluar @modulo(@n, 10) finEval) + (evaluar @sumaDigitos((@n / 10)) finEval)
+  }
+} en {
+  evaluar @sumaDigitos(147) finEval
+}
+|#
 
 ;; b) Suma de los primeros n naturales. Para n = 5, resultado esperado: 15.
 #|
@@ -355,7 +393,19 @@ recursivo @sumaNaturales(@n) {
 }
 |#
 
-;; c)
+;; c) Procedimiento recursivo @multiplicar(a,b) que calcula el producto entero de dos enteros no negativos
+;;    con sumas sucesivas. No se utiliza el operador de multiplicación. Para @multiplicar(4, 3), resultado esperado: 12.
+#|
+recursivo @multiplicar(@a,@b) {
+  Si (@b == 0) {
+    0
+  } sino {
+    (@a + evaluar @multiplicar(@a,(@b~1)) finEval)
+  }
+} en {
+  evaluar @multiplicar(4,3) finEval
+}
+|#
 
 ;; d) Suma los números pares del rango [a,b]. Para (2,7), resultado esperado: 12.
 #|
