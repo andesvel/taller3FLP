@@ -10,11 +10,11 @@
 
 ;; =============================================================================
 ;; Declaración de uso con IA
-#|
+#| En este taller declaramos que se usó IA para:
 - Reparto del taller entre los tres integrantes y plan de trabajo por secciones.
 - Cierre de ambigüedades del enunciado: nombres de constructores, léxico de
   textos e identificadores, formato de números.
-- Andamiaje inicial del archivo: nombres de funciones y datatypes con cuerpos
+- Scaffolding inicial del archivo: nombres de funciones y datatypes con cuerpos
   pendientes, README, git init y creación del repositorio privado en GitHub.
 - Revisión del avance por secciones: señalamiento de errores puntuales
   (paréntesis, orden de parámetros, exhaustividad de cases, lexemas
@@ -28,6 +28,9 @@
 - Ninguna parte de la lógica del intérprete ni de los programas a-f fue
   escrita por la IA: léxico, gramática, ambientes, evaluación y programas son
   autoría de los integrantes.
+
+  Se declara que todos los integrantes comprenden y pueden explicar
+  completamente cada solución implementada.
 |#
 ;; =============================================================================
 
@@ -232,7 +235,7 @@
   (extendido
     (variables (list-of symbol?))
     (valores (list-of scheme-value?))
-    (ambiente ambiente?)) ;; 
+    (ambiente ambiente?))
   
   ;; El ambiente extendido recursivo tiene un nombre de procedimiento, una lista de parámetros, un cuerpo y un ambiente anterior.
   (extendido-recursivo
@@ -361,7 +364,6 @@
 
 ;; a) Procedimiento que recibe un numero y devuelve la suma de sus dígitos. Para 147, resultado esperado: 12.
 #|
-
 recursivo @modulo(@a,@b) {
   Si (@a < @b) {
     @a
@@ -373,11 +375,15 @@ recursivo @sumaDigitos(@n) {
   Si (@n == 0) {
     0
   } sino {
-    (evaluar @modulo(@n, 10) finEval) + (evaluar @sumaDigitos((@n / 10)) finEval)
+    declarar (@d = evaluar @modulo(@n, 10) finEval;) {
+      (@d + evaluar @sumaDigitos(((@n~@d)/10)) finEval)
+    }
   }
 } en {
   evaluar @sumaDigitos(147) finEval
 }
+}
+
 |#
 
 ;; b) Suma de los primeros n naturales. Para n = 5, resultado esperado: 15.
